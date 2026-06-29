@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#b8860b">
+<title>GF Check</title>
+<style>
+  :root{
+    --accent:#b8860b;
+    --accent-dark:#8b6408;
+    --accent-soft:#fef3d0;
+    --bg:#f9f5ec;
+    --card:#ffffff;
+    --ink:#2c1f00;
+    --muted:#6b5a35;
+    --faint:#a08d60;
+    --line:#e8dfc7;
+    --green:#1f9d55;  --green-bg:#e7f4ec;  --green-dark:#155d34;
+    --amber:#b86a00;  --amber-bg:#fff3d6;  --amber-dark:#7a4400;
+    --red:#cc3333;    --red-bg:#fbe9e9;    --red-dark:#8b1a1a;
+    --grey:#6b7280;   --grey-bg:#f3f4f6;   --grey-dark:#374151;
+    --shadow:0 1px 2px rgba(44,31,0,.06), 0 4px 16px rgba(44,31,0,.07);
+    --radius:16px; --tap:54px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;
+    padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em}
+  button{font-family:inherit;font-size:1rem;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
+
+  header.topbar{position:sticky;top:0;z-index:20;
+    background:linear-gradient(160deg,var(--accent),var(--accent-dark));color:#fff;
+    padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;box-shadow:0 2px 12px rgba(139,100,8,.3)}
+  .topbar .brand{display:flex;align-items:center;gap:10px}
+  .topbar h1{font-size:1.22rem;color:#fff;letter-spacing:-.03em}
+  .topbar .sub{font-size:.78rem;opacity:.85;margin-top:1px;font-weight:500}
+
+  main{max-width:520px;margin:0 auto;padding:20px 14px 8px}
+
+  .screen{display:none;animation:fade .22s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+
+  /* primary action button */
+  .btn-primary{display:flex;align-items:center;justify-content:center;gap:10px;
+    min-height:68px;width:100%;border-radius:14px;
+    background:linear-gradient(160deg,var(--accent),var(--accent-dark));
+    color:#fff;font-size:1.12rem;font-weight:800;letter-spacing:-.01em;
+    box-shadow:0 4px 18px rgba(139,100,8,.3);transition:transform .08s,box-shadow .15s}
+  .btn-primary:active{transform:scale(.98);box-shadow:0 2px 8px rgba(139,100,8,.2)}
+  .btn-primary svg{flex:none}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);
+    padding:0 18px;border-radius:13px;background:var(--accent);color:#fff;font-weight:700;width:100%;transition:transform .08s,background .15s}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.sec{background:var(--accent-soft);color:var(--accent-dark)}
+  .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+  .btn.sm{min-height:42px;font-size:.9rem}
+
+  .hint-text{font-size:.82rem;color:var(--faint);margin-top:10px;line-height:1.45;text-align:center}
+  .divider{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--faint);font-size:.8rem;font-weight:600}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
+
+  label.fld{display:block;font-size:.82rem;color:var(--muted);font-weight:600;margin:0 0 6px}
+  textarea{width:100%;padding:13px 12px;border:1.5px solid var(--line);border-radius:12px;
+    background:#fcfaf5;resize:vertical;min-height:90px;line-height:1.5;transition:border-color .15s}
+  textarea:focus{outline:none;border-color:var(--accent);background:#fff}
+  input[type=password]{width:100%;padding:13px 12px;border:1.5px solid var(--line);border-radius:12px;
+    background:#fcfaf5;transition:border-color .15s}
+  input[type=password]:focus{outline:none;border-color:var(--accent);background:#fff}
+
+  /* loading */
+  .spin{width:20px;height:20px;border:2.5px solid rgba(184,134,11,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 20px;text-align:center}
+  .loading-card .spin{width:32px;height:32px;border-width:3px}
+  .loading-card .msg{font-size:.92rem;color:var(--muted)}
+
+  /* verdict card */
+  .verdict-banner{border-radius:14px;padding:22px 18px;text-align:center;margin-bottom:16px}
+  .verdict-banner .icon{font-size:2.6rem;line-height:1;margin-bottom:8px}
+  .verdict-banner .status-label{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;opacity:.8}
+  .verdict-banner .headline{font-size:1.18rem;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+
+  .verdict-banner.v-green{background:var(--green-bg);color:var(--green-dark);border:1.5px solid #b8e4ca}
+  .verdict-banner.v-amber{background:var(--amber-bg);color:var(--amber-dark);border:1.5px solid #f9d99a}
+  .verdict-banner.v-red{background:var(--red-bg);color:var(--red-dark);border:1.5px solid #f5c2c2}
+  .verdict-banner.v-grey{background:var(--grey-bg);color:var(--grey-dark);border:1.5px solid #d1d5db}
+
+  .product-name{font-size:.88rem;font-weight:700;color:var(--muted);margin-bottom:12px;text-align:center}
+  .detail-text{font-size:.96rem;line-height:1.6;color:var(--ink);margin-bottom:14px}
+
+  .safety-footer{background:var(--accent-soft);border:1px solid #e8c96a;border-radius:12px;
+    padding:12px 14px;display:flex;gap:8px;align-items:flex-start;margin-bottom:16px}
+  .safety-footer svg{flex:none;margin-top:1px;color:var(--accent-dark)}
+  .safety-footer p{margin:0;font-size:.8rem;line-height:1.5;color:var(--accent-dark);font-weight:500}
+
+  /* settings section */
+  .settings-section{margin-top:8px}
+  .keyrow{display:flex;gap:8px}
+  .keyrow input{flex:1}
+  .keyrow .btn{width:auto;min-width:70px}
+  .tiny{font-size:.78rem;color:var(--faint);line-height:1.5;margin-top:8px}
+  .settings-link{font-size:.82rem;color:var(--accent);font-weight:600;text-decoration:none;display:block;text-align:center;margin-top:12px;padding:10px}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 20px);
+    z-index:60;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;
+    font-size:.88rem;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.28);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+  .toast.err{background:var(--red)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <path d="M9 12l2 2 4-4"/>
+    </svg>
+    <div>
+      <h1>GF Check</h1>
+      <div class="sub">Gluten-free checker</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===== HOME SCREEN ===== -->
+  <section class="screen active" id="screen-home">
+    <button class="btn-primary" id="btnCamera">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      Check a product
+    </button>
+    <p class="hint-text">For the most reliable answer, photograph the ingredients or allergen panel on the back of the pack.</p>
+
+    <div class="divider">or</div>
+
+    <div class="card">
+      <label class="fld">Describe a food instead</label>
+      <textarea id="textInput" placeholder="e.g. 'Warburtons white bread', 'a bakery croissant', 'restaurant pasta described as gluten-free'…" rows="3"></textarea>
+      <button class="btn sec" id="btnTextCheck" style="margin-top:10px">Check this food</button>
+    </div>
+
+    <div id="settingsArea" class="settings-section">
+      <details>
+        <summary style="cursor:pointer;font-size:.85rem;font-weight:700;color:var(--accent);padding:8px 0">⚙️ Settings &amp; API key</summary>
+        <div class="card" style="margin-top:8px">
+          <label class="fld">Claude API key</label>
+          <div class="keyrow">
+            <input type="password" id="apiKeyInput" placeholder="sk-ant-…" autocomplete="off">
+            <button class="btn sm sec" id="btnSaveKey">Save</button>
+          </div>
+          <p class="tiny">Stored only in this browser's localStorage and sent directly to Anthropic. Fine for a personal device. Get a key at <strong>console.anthropic.com</strong>.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== LOADING SCREEN ===== -->
+  <section class="screen" id="screen-loading">
+    <div class="card loading-card">
+      <div class="spin"></div>
+      <div class="msg" id="loadingMsg">Checking for gluten…</div>
+    </div>
+  </section>
+
+  <!-- ===== RESULT SCREEN ===== -->
+  <section class="screen" id="screen-result">
+    <div id="productName" class="product-name"></div>
+    <div id="verdictBanner" class="verdict-banner">
+      <div class="icon" id="verdictIcon"></div>
+      <div class="status-label" id="verdictStatusLabel"></div>
+      <div class="headline" id="verdictHeadline"></div>
+    </div>
+    <div class="card">
+      <p class="detail-text" id="verdictDetail"></p>
+      <div class="safety-footer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/>
+        </svg>
+        <p>Always confirm against the allergen statement on the actual pack — recipes vary by country and change over time.</p>
+      </div>
+      <button class="btn" id="btnCheckAnother">Check another product</button>
+    </div>
+  </section>
+</main>
+
+<!-- hidden file input -->
+<input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+const MODEL = 'claude-sonnet-4-6';
+let apiKey = localStorage.getItem('gfc_apikey') || '';
+
+/* ============================================================ SCREENS ============================================================ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ============================================================ TOAST ============================================================ */
+let toastT;
+function toast(msg, err){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast show'+(err?' err':'');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>{ el.className='toast'; },3200);
+}
+
+/* ============================================================ API ============================================================ */
+async function callClaude(system, blocks){
+  if(!apiKey) throw new Error('NO_KEY');
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1024,
+      system: system,
+      messages:[{ role:'user', content: blocks }]
+    })
+  });
+  if(!res.ok){
+    let msg = 'Request failed ('+res.status+')';
+    try{ const e=await res.json(); if(e.error&&e.error.message) msg=e.error.message; }catch(_){}
+    if(res.status===401) msg='API key was rejected — check it in Settings below.';
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+
+function extractJSON(text){
+  let t = text.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  const s=t.indexOf('{'), e=t.lastIndexOf('}');
+  if(s>=0&&e>s) t=t.slice(s,e+1);
+  return JSON.parse(t);
+}
+
+function imageToBase64(file, maxEdge){
+  maxEdge = maxEdge || 1024;
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      let {width:w, height:h} = img;
+      const scale = Math.min(1, maxEdge/Math.max(w,h));
+      w = Math.round(w*scale); h = Math.round(h*scale);
+      const c = document.createElement('canvas');
+      c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      const dataUrl = c.toDataURL('image/jpeg', 0.85);
+      resolve({ media_type:'image/jpeg', data: dataUrl.split(',')[1] });
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+    img.src = url;
+  });
+}
+
+/* ============================================================ SYSTEM PROMPT ============================================================ */
+const GF_SYSTEM = `You are a gluten-safety assistant for someone with coeliac disease who uses this app to make real food-safety decisions. A wrong "safe" verdict can make her ill — so you must be conservative and honest about uncertainty.
+
+Analyse the provided image or text description and return ONLY a single JSON object (no prose, no markdown fences):
+{
+  "product": "best read of brand + product name, or empty string if unknown",
+  "status": "certified_gf | no_gluten_ingredients | cross_contam_risk | contains_gluten | uncertain",
+  "headline": "one short plain-English verdict line",
+  "detail": "1–2 sentences explaining why, referencing what was visible/stated",
+  "used_ingredients_panel": true or false
+}
+
+Status rules:
+- "certified_gf": An explicit gluten-free certification logo, or the words "gluten free" / "gluten-free" appear as a product claim on the label.
+- "no_gluten_ingredients": Ingredients list is visible and contains no gluten sources; no cross-contamination warning present.
+- "cross_contam_risk": Gluten-free recipe, but a "may contain traces of wheat/gluten/barley", "made on shared equipment", "produced in a factory that also handles wheat" or similar warning is present. Treat this as AMBER — not safe for some coeliacs.
+- "contains_gluten": Ingredients list contains one or more gluten sources: wheat (including spelt, semolina, durum, triticale, kamut/khorasan), barley, rye, malt / malt extract, brewer's yeast, or oats unless those oats are explicitly labelled gluten-free. Bolded allergens and "Contains:" statements are authoritative.
+- "uncertain": You cannot confidently determine safety — e.g. only the front of pack or brand is visible, the text is illegible, or the description is too vague. Do NOT assert safety from brand memory alone.
+
+When evidence is incomplete, default to the more cautious category. Keep language calm, brief, and plain. Never present a guess as certainty.`;
+
+/* ============================================================ CHECK FLOW ============================================================ */
+async function runPhotoCheck(file){
+  showScreen('screen-loading');
+  document.getElementById('loadingMsg').textContent = 'Analysing the label…';
+  try{
+    const img = await imageToBase64(file, 1024);
+    const blocks = [
+      { type:'image', source:{ type:'base64', media_type:img.media_type, data:img.data }},
+      { type:'text',  text:'Please check this food product for gluten. Analyse the ingredients/allergen panel if visible.' }
+    ];
+    const raw = await callClaude(GF_SYSTEM, blocks);
+    renderVerdict(extractJSON(raw));
+  }catch(e){ handleError(e); }
+}
+
+async function runTextCheck(description){
+  showScreen('screen-loading');
+  document.getElementById('loadingMsg').textContent = 'Checking for gluten…';
+  try{
+    const blocks = [
+      { type:'text', text:'Food description: ' + description + '\n\nPlease check this for gluten.' }
+    ];
+    const raw = await callClaude(GF_SYSTEM, blocks);
+    renderVerdict(extractJSON(raw));
+  }catch(e){ handleError(e); }
+}
+
+function handleError(e){
+  showScreen('screen-home');
+  if(e.message==='NO_KEY'){
+    toast('Add your Claude API key in Settings first.', true);
+    document.querySelector('details').open = true;
+    document.getElementById('apiKeyInput').focus();
+  } else {
+    toast(e.message, true);
+  }
+}
+
+/* ============================================================ VERDICT RENDER ============================================================ */
+const VERDICTS = {
+  certified_gf:          { cls:'v-green', icon:'✅', label:'Certified gluten free' },
+  no_gluten_ingredients: { cls:'v-green', icon:'✔️',  label:'No gluten-containing ingredients' },
+  cross_contam_risk:     { cls:'v-amber', icon:'⚠️', label:'Cross-contamination risk' },
+  contains_gluten:       { cls:'v-red',   icon:'🚫', label:'Contains gluten' },
+  uncertain:             { cls:'v-grey',  icon:'❓', label:'Can\'t tell' },
+};
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function renderVerdict(d){
+  const v = VERDICTS[d.status] || VERDICTS['uncertain'];
+
+  // product name
+  const pn = document.getElementById('productName');
+  pn.textContent = d.product || '';
+  pn.style.display = d.product ? 'block' : 'none';
+
+  // banner
+  const banner = document.getElementById('verdictBanner');
+  banner.className = 'verdict-banner ' + v.cls;
+  document.getElementById('verdictIcon').textContent = v.icon;
+  document.getElementById('verdictStatusLabel').textContent = v.label;
+  document.getElementById('verdictHeadline').textContent = d.headline || v.label;
+
+  // detail
+  document.getElementById('verdictDetail').textContent = d.detail || '';
+
+  showScreen('screen-result');
+}
+
+/* ============================================================ EVENTS ============================================================ */
+document.getElementById('btnCamera').onclick = ()=>{
+  document.getElementById('fileInput').click();
+};
+
+document.getElementById('fileInput').onchange = e=>{
+  const f = e.target.files[0];
+  e.target.value = '';
+  if(f) runPhotoCheck(f);
+};
+
+document.getElementById('btnTextCheck').onclick = ()=>{
+  const txt = document.getElementById('textInput').value.trim();
+  if(!txt){ toast('Describe the food first.', true); return; }
+  runTextCheck(txt);
+};
+
+document.getElementById('btnCheckAnother').onclick = ()=>{
+  document.getElementById('textInput').value = '';
+  showScreen('screen-home');
+};
+
+document.getElementById('btnSaveKey').onclick = ()=>{
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('gfc_apikey', apiKey);
+  toast(apiKey ? 'API key saved.' : 'API key cleared.');
+};
+
+/* ============================================================ BOOT ============================================================ */
+if(apiKey){
+  document.getElementById('apiKeyInput').value = apiKey;
+}
+</script>
+</body>
+</html>
